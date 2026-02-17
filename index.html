@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Resume Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Lato', sans-serif; background: #f9f7f4; color: #1a1a1a; }
+  header { background: #1a1a1a; color: #f9f7f4; padding: 24px 40px; display: flex; align-items: center; gap: 16px; }
+  header h1 { font-family: 'Playfair Display', serif; font-size: 1.8rem; }
+  .main { display: grid; grid-template-columns: 1fr 1fr; gap: 0; min-height: calc(100vh - 80px); }
+  .form-panel { padding: 40px; background: white; border-right: 1px solid #e5e0d8; overflow-y: auto; }
+  .preview-panel { padding: 40px; background: #f9f7f4; overflow-y: auto; }
+  h2 { font-family: 'Playfair Display', serif; font-size: 1.3rem; margin-bottom: 20px; color: #1a1a1a; }
+  .field { margin-bottom: 16px; }
+  label { display: block; font-size: 0.8rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #666; margin-bottom: 6px; }
+  input, textarea { width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 4px; font-family: 'Lato', sans-serif; font-size: 0.95rem; background: #fafafa; }
+  textarea { height: 80px; resize: vertical; }
+  .api-row { display: flex; gap: 10px; margin-bottom: 20px; }
+  .api-row input { flex: 1; }
+  button { background: #1a1a1a; color: white; border: none; padding: 12px 20px; border-radius: 4px; cursor: pointer; font-family: 'Lato', sans-serif; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; font-size: 0.85rem; transition: background 0.2s; }
+  button:hover { background: #333; }
+  button.ai-btn { background: #c8a96e; color: #1a1a1a; }
+  button.ai-btn:hover { background: #b89458; }
+  .actions { display: flex; gap: 10px; margin-top: 20px; }
+  .resume { background: white; padding: 48px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); min-height: 600px; }
+  .resume-name { font-family: 'Playfair Display', serif; font-size: 2.2rem; margin-bottom: 4px; }
+  .resume-contact { color: #666; font-size: 0.85rem; margin-bottom: 24px; }
+  .resume-section { margin-bottom: 24px; }
+  .resume-section h3 { font-size: 0.75rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #c8a96e; border-bottom: 1px solid #e5e0d8; padding-bottom: 6px; margin-bottom: 12px; }
+  .resume-section p { line-height: 1.7; font-size: 0.9rem; color: #444; white-space: pre-wrap; }
+  .loading { color: #c8a96e; font-style: italic; text-align: center; padding: 40px; }
+</style>
+</head>
+<body>
+<header>
+  <span style="font-size:1.8rem">✦</span>
+  <h1>AI Resume Builder</h1>
+</header>
+<div class="main">
+  <div class="form-panel">
+    <h2>Your Information</h2>
+    <div class="api-row">
+      <input id="apiKey" type="password" placeholder="Anthropic API Key" />
+    </div>
+    <div class="field"><label>Full Name</label><input id="name" placeholder="Jane Doe" /></div>
+    <div class="field"><label>Contact</label><input id="contact" placeholder="email@example.com | linkedin.com/in/jane | (555) 123-4567" /></div>
+    <div class="field"><label>Target Role</label><input id="role" placeholder="Senior Software Engineer" /></div>
+    <div class="field"><label>Work Experience (bullet points)</label><textarea id="experience" placeholder="- 3 years at Google as SWE&#10;- Built payment system processing $2M/day&#10;- Led team of 5 engineers"></textarea></div>
+    <div class="field"><label>Skills</label><textarea id="skills" placeholder="React, Python, AWS, PostgreSQL, Docker, Kubernetes"></textarea></div>
+    <div class="field"><label>Education</label><input id="education" placeholder="B.S. Computer Science, MIT 2019" /></div>
+    <div class="actions">
+      <button class="ai-btn" onclick="enhanceWithAI()">✨ Enhance with AI</button>
+      <button onclick="buildResume()">Build Resume →</button>
+    </div>
+  </div>
+  <div class="preview-panel">
+    <h2>Preview</h2>
+    <div class="resume" id="preview">
+      <div style="color:#999; font-style:italic; text-align:center; padding:80px 0;">Fill in your details and click "Enhance with AI" or "Build Resume" to generate your resume.</div>
+    </div>
+  </div>
+</div>
+<script>
+async function callClaude(prompt) {
+  const apiKey = document.getElementById('apiKey').value;
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-opus-4-6', max_tokens: 2048, messages: [{ role: 'user', content: prompt }] })
+  });
+  const data = await res.json();
+  return data.content[0].text;
+}
+
+async function enhanceWithAI() {
+  document.getElementById('preview').innerHTML = '<div class="loading">✨ AI is enhancing your resume...</div>';
+  const prompt = `Create a professional resume summary and enhanced bullet points for:
+Name: ${document.getElementById('name').value}
+Target Role: ${document.getElementById('role').value}
+Experience: ${document.getElementById('experience').value}
+Skills: ${document.getElementById('skills').value}
+Education: ${document.getElementById('education').value}
+
+Return as JSON: { "summary": "...", "experience": "...", "skills": "..." }`;
+  const result = await callClaude(prompt);
+  const clean = result.replace(/```json|```/g, '').trim();
+  const data = JSON.parse(clean);
+  document.getElementById('experience').value = data.experience;
+  document.getElementById('skills').value = data.skills;
+  buildResumeWithSummary(data.summary);
+}
+
+function buildResume() { buildResumeWithSummary(null); }
+
+function buildResumeWithSummary(summary) {
+  const name = document.getElementById('name').value || 'Your Name';
+  const contact = document.getElementById('contact').value;
+  const role = document.getElementById('role').value;
+  const experience = document.getElementById('experience').value;
+  const skills = document.getElementById('skills').value;
+  const education = document.getElementById('education').value;
+  document.getElementById('preview').innerHTML = `
+    <div class="resume-name">${name}</div>
+    <div class="resume-contact">${contact}</div>
+    ${summary ? `<div class="resume-section"><h3>Summary</h3><p>${summary}</p></div>` : ''}
+    ${role ? `<div class="resume-section"><h3>Target Role</h3><p>${role}</p></div>` : ''}
+    ${experience ? `<div class="resume-section"><h3>Experience</h3><p>${experience}</p></div>` : ''}
+    ${skills ? `<div class="resume-section"><h3>Skills</h3><p>${skills}</p></div>` : ''}
+    ${education ? `<div class="resume-section"><h3>Education</h3><p>${education}</p></div>` : ''}
+  `;
+}
+</script>
+</body>
+</html>
